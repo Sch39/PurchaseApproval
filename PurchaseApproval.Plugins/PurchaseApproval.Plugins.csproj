@@ -5,6 +5,9 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
+    <SignAssembly>True</SignAssembly>
+    <DelaySign>False</DelaySign>
+    <AssemblyOriginatorKeyFile>EmployeeManagement.Plugins.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
