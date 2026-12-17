@@ -1,53 +1,21 @@
+
 namespace PurchaseApproval.Plugins.PurchaseItems;
 
+using System;
+using System.Diagnostics;
 using Microsoft.Xrm.Sdk;
+using PurchaseApproval.Plugins.Common;
 
-public class CalculateLineTotalPlugin : IPlugin
+public class CalculateLineTotalPlugin : PluginBase
 {
-    public void Execute(IServiceProvider serviceProvider)
+    protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService trace)
     {
-        var context = (IPluginExecutionContext) serviceProvider.GetService(typeof(IPluginExecutionContext));
-
-        if (!context.InputParameters.Contains("Target") ||
-                !(context.InputParameters["Target"] is Entity target))
-            return;
-
-        if (target.LogicalName != "pas_purchaseitem")
-            return;
-
-        Entity previous = null;
-
-        if (context.MessageName == "Update")
-        {
-            if (!context.PreEntityImages.Contains("PreImage"))
-                throw new InvalidPluginExecutionException(
-                    "Purchase Item PreImage is required.");
-
-            previous = context.PreEntityImages["PreImage"];
-        }
-
-        int quantity = target.Contains("sch39_quantity")
-                ? target.GetAttributeValue<int>("sch39_quantity")
-                : previous != null
-                    ? previous.GetAttributeValue<int>("sch39_quantity")
-                    : 0;
-
-        Money unitPrice = target.Contains("sch39_unitprice")
-                ? target.GetAttributeValue<Money>("sch39_unitprice")
-                : previous != null
-                    ? previous.GetAttributeValue<Money>("sch39_unitprice")
-                    : null;
-
-        if (quantity <= 0)
-            throw new InvalidPluginExecutionException(
-                "Quantity must be greater than zero.");
-
-        if (unitPrice == null || unitPrice.Value <= 0)
-            throw new InvalidPluginExecutionException(
-                "Unit Price must be greater than zero.");
-
-        decimal total = quantity * unitPrice.Value;
-
-        target["sch39_linetotal"] = new Money(total);
+        var target = Target(context);
+        if (target == null) return;
+        var oldData = Image(context, true);
+        int? qty = target.Contains("sch39_quantity") ? target.GetAttributeValue<int>("sch39_quantity") : oldData?.GetAttributeValue<int>("sch39_quantity");
+        var price = target.Contains("sch39_unitprice") ? target.GetAttributeValue<Money>("sch39_unitprice")?.Value : oldData?.GetAttributeValue<Money>("sch39_unitprice")?.Value;
+        Require(qty != null && qty.Value > 0 && price != null && price.Value > 0, "Quantity and Unit Price are required and must be positive.");
+        target["sch39_linetotal"] = new Money(qty.Value * price.Value);
     }
 }
