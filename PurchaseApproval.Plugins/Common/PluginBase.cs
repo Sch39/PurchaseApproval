@@ -93,7 +93,7 @@ public abstract class PluginBase : IPlugin
     };
 
     protected abstract void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService trace);
-    protected static Entity Target(IPluginExecutionContext context)=> context.InputParameters.Contains("Target") ? (Entity)context.InputParameters["Target"] : null;
+    protected static Entity Target(IPluginExecutionContext context)=> context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as Entity : null;
     protected static Entity Image(IPluginExecutionContext context, bool preImage = true)
     {
         var imageName = preImage ? "PreImage" : "PostImage";
