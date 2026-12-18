@@ -22,10 +22,9 @@ The assembly is strong-named. Register `PurchaseApproval.Plugins.dll` with the P
 
 - [x] `CalculateLineTotalPlugin` — Purchase Item, Create and Update. Sets `sch39_linetotal` to `sch39_quantity × sch39_unitprice`. On Update, whichever field is missing from `Target` is read from the PreImage.
 - [x] `ValidateItemChangesPlugin` — Purchase Item, Create, Update, Delete. Requires the parent request to be in Draft, blocks manual writes to `sch39_linetotal` on Update (strips it on Create), and rejects any currency other than IDR. Update and Delete require a PreImage that includes `sch39_purchaserequest`.
+- [x] `RecalculateRequestTotalPlugin` — Purchase Item, Create, Update, Delete (PostOperation). Rolls item line totals up to the parent request's `sch39_totalamount`. Reads the parent from the PreImage and/or PostImage, so moving an item between requests recalculates both. Only runs while the request is Draft.
 
 ### Planned
-
-- [ ] `RecalculateRequestTotalPlugin` — Purchase Item, Create, Update, Delete. Rolls item line totals up to the parent request's `sch39_totalamount`. Only runs while the request is Draft.
 - [ ] `AssignApproversPlugin` — Purchase Request, Create. Sets requester from the calling user, manager from `systemuser.parentsystemuserid`, finance approver and thresholds from policy, initializes status to Draft, total to 0, and clears submitted-on / requires-finance.
 - [ ] `GuardRequestPlugin` — Purchase Request, Update and Delete. Draft requests can only be edited by the requester; protected fields (approvers, submitted-on, requires-finance, total, status) are system managed. Status changes outside the approval flow are limited to Submit by the requester; internal transitions from approval processing are checked against the allowed state graph. Only the requester can delete a Draft request.
 - [ ] `SubmitPurchaseRequestPlugin` — Purchase Request, Update. Converts a Draft submit into the next status: requires at least one item, computes the total, validates manager/finance approvers (not self, not disabled, manager ≠ finance), stamps submitted-on, and sets Pending Manager or Approved directly when the total is below the manager threshold.
@@ -36,15 +35,18 @@ The assembly is strong-named. Register `PurchaseApproval.Plugins.dll` with the P
 
 ## Step registration
 
-Current registrations (all synchronous, PreOperation):
+Current registrations (all synchronous):
 
-| Plugin | Message | Primary entity | Order | Filtering attributes | Image |
-| --- | --- | --- | --- | --- | --- |
-| `ValidateItemChangesPlugin` | Create | `sch39_purchaseitem` | 10 | – | – |
-| `ValidateItemChangesPlugin` | Update | `sch39_purchaseitem` | 10 | none | PreImage: `sch39_purchaserequest` |
-| `ValidateItemChangesPlugin` | Delete | `sch39_purchaseitem` | 10 | – | PreImage: `sch39_purchaserequest` |
-| `CalculateLineTotalPlugin` | Create | `sch39_purchaseitem` | 20 | – | – |
-| `CalculateLineTotalPlugin` | Update | `sch39_purchaseitem` | 20 | `sch39_quantity`, `sch39_unitprice` | PreImage: `sch39_quantity`, `sch39_unitprice` |
+| Plugin | Message | Primary entity | Stage | Order | Filtering attributes | Image |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ValidateItemChangesPlugin` | Create | `sch39_purchaseitem` | PreOperation | 10 | – | – |
+| `ValidateItemChangesPlugin` | Update | `sch39_purchaseitem` | PreOperation | 10 | none | PreImage: `sch39_purchaserequest` |
+| `ValidateItemChangesPlugin` | Delete | `sch39_purchaseitem` | PreOperation | 10 | – | PreImage: `sch39_purchaserequest` |
+| `CalculateLineTotalPlugin` | Create | `sch39_purchaseitem` | PreOperation | 20 | – | – |
+| `CalculateLineTotalPlugin` | Update | `sch39_purchaseitem` | PreOperation | 20 | `sch39_quantity`, `sch39_unitprice` | PreImage: `sch39_quantity`, `sch39_unitprice` |
+| `RecalculateRequestTotalPlugin` | Create | `sch39_purchaseitem` | PostOperation | 40 | – | PostImage: `sch39_purchaserequest` |
+| `RecalculateRequestTotalPlugin` | Update | `sch39_purchaseitem` | PostOperation | 40 | `sch39_quantity`, `sch39_unitprice`, `sch39_purchaserequest`, `sch39_linetotal` | PreImage + PostImage: `sch39_purchaserequest` |
+| `RecalculateRequestTotalPlugin` | Delete | `sch39_purchaseitem` | PostOperation | 40 | – | PreImage: `sch39_purchaserequest` |
 
 Notes:
 
@@ -52,6 +54,8 @@ Notes:
 - `ValidateItemChangesPlugin` must run before `CalculateLineTotalPlugin` on Create and Update. Validate strips `sch39_linetotal` on Create and rejects it on Update, while Calculate sets it.
 - `ValidateItemChangesPlugin` Update must not use filtering attributes; the Draft check has to run for every item change.
 - Only list the image attributes the plugin actually reads. The PRT default selects all columns, which adds cost to every operation.
+- `RecalculateRequestTotalPlugin` runs at PostOperation because it queries item totals after the change is applied: Create needs the saved item, Delete needs the item gone. Update needs both PreImage and PostImage to catch an item moved to a different request.
+- Execution order only ranks steps with the same message, entity, and stage. The 10/20/40 numbers are just spacing (10 validation, 20 calculation, 40 post-operation); 30 would work the same, and the PostOperation steps do not compete with the PreOperation ones.
 - Steps for the planned plugins will be added to this table as each one lands.
 
 ## Tracing

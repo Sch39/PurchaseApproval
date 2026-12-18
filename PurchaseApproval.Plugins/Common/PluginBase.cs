@@ -96,8 +96,9 @@ public abstract class PluginBase : IPlugin
     protected static Entity Target(IPluginExecutionContext context)=> context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as Entity : null;
     protected static Entity Image(IPluginExecutionContext context, bool preImage = true)
     {
+        var images = preImage ? context.PreEntityImages : context.PostEntityImages;
         var imageName = preImage ? "PreImage" : "PostImage";
-        return context.PreEntityImages.Contains(imageName) ? context.PreEntityImages[imageName] : null;
+        return images.Contains(imageName) ? images[imageName] : null;
     }
     protected static void Require(bool condition, string message)
     {

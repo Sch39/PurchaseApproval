@@ -77,7 +77,7 @@ internal static class Data
             {
                 RequireIdr(svc, row);
                 var money = row.GetAttributeValue<Money>("sch39_linetotal");
-                Check(money != null && money.Value > 0, "Purchase Item has invalid line total.");
+                Check(money != null && money.Value > 0, $"Purchase Item {row.Id} has invalid line total: {(money == null ? "<null>" : money.Value.ToString())}.");
                 checked { sum += money.Value; }
                 count++;
             }
