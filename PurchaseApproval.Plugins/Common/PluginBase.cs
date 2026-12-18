@@ -97,7 +97,7 @@ public abstract class PluginBase : IPlugin
     protected static Entity Image(IPluginExecutionContext context, bool preImage = true)
     {
         var images = preImage ? context.PreEntityImages : context.PostEntityImages;
-        var imageName = preImage ? "PreImage" : "PostImage";
+        var imageName = preImage ? Schema.PreImage : Schema.PostImage;
         return images.Contains(imageName) ? images[imageName] : null;
     }
     protected static void Require(bool condition, string message)

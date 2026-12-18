@@ -12,7 +12,7 @@ public class RecalculateRequestTotalPlugin : PluginBase
         var preImage = Image(context)?.GetAttributeValue<EntityReference>(Schema.Parent);
         var postImage = Image(context, false)?.GetAttributeValue<EntityReference>(Schema.Parent);
 
-        if(preImage != null) ids.Add(preImage.Id);
+        if (preImage != null) ids.Add(preImage.Id);
         if (postImage != null) ids.Add(postImage.Id);
 
         Require(ids.Count > 0, "No parent request found in pre/post images.");
@@ -23,7 +23,7 @@ public class RecalculateRequestTotalPlugin : PluginBase
             int count;
             var total = Data.Total(service, id, out count);
             var request = new Entity(Schema.Request, id);
-            request["sch39_totalamount"] = new Money(total);
+            request[PurchaseRequestSchema.TotalAmount] = new Money(total);
             service.Update(request);
         }
     }

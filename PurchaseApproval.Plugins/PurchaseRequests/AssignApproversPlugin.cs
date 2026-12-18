@@ -11,14 +11,14 @@ public class AssignApproversPlugin : PluginBase
         Require(target != null, "Target is required");
 
         var policy = Data.LoadPolicy(service);
-        if (target.Contains("transactioncurrencyid")) Data.RequireIdr(service, target);
+        if (target.Contains(Schema.TransactionCurrencyId)) Data.RequireIdr(service, target);
 
-        target["sch39_requester"] = new EntityReference("systemuser", context.InitiatingUserId);
-        target["sch39_managerapprover"] = Data.Manager(service, context.InitiatingUserId);
-        target["sch39_financeapprover"] = policy.FinanceApprover;
-        target[Schema.Status] = new OptionSetValue(Schema.Draft);
-        target["sch39_totalamount"] = new Money(0);
-        target["sch39_submittedon"] = null;
-        target["sch39_requiresfinanceapproval"] = false;
+        target[PurchaseRequestSchema.Requester] = new EntityReference(Schema.SystemUser, context.InitiatingUserId);
+        target[PurchaseRequestSchema.ManagerApprover] = Data.Manager(service, context.InitiatingUserId);
+        target[PurchaseRequestSchema.FinanceApprover] = policy.FinanceApprover;
+        target[PurchaseRequestSchema.Status] = new OptionSetValue(Schema.Draft);
+        target[PurchaseRequestSchema.TotalAmount] = new Money(0);
+        target[PurchaseRequestSchema.SubmittedOn] = null;
+        target[PurchaseRequestSchema.RequiresFinanceApproval] = false;
     }
 }

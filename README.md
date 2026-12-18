@@ -23,9 +23,9 @@ The assembly is strong-named. Register `PurchaseApproval.Plugins.dll` with the P
 - [x] `CalculateLineTotalPlugin` — Purchase Item, Create and Update. Sets `sch39_linetotal` to `sch39_quantity × sch39_unitprice`. On Update, whichever field is missing from `Target` is read from the PreImage.
 - [x] `ValidateItemChangesPlugin` — Purchase Item, Create, Update, Delete. Requires the parent request to be in Draft, blocks manual writes to `sch39_linetotal` on Update (strips it on Create), and rejects any currency other than IDR. Update and Delete require a PreImage that includes `sch39_purchaserequest`.
 - [x] `RecalculateRequestTotalPlugin` — Purchase Item, Create, Update, Delete (PostOperation). Rolls item line totals up to the parent request's `sch39_totalamount`. Reads the parent from the PreImage and/or PostImage, so moving an item between requests recalculates both. Only runs while the request is Draft.
+- [x] `AssignApproversPlugin` — Purchase Request, Create. Sets the requester, manager, finance approver, Draft status, zero total, submitted-on value, and finance-approval flag. Reads policy thresholds and the finance approver from the `DEFAULT` purchase configuration row.
 
 ### Planned
-- [ ] `AssignApproversPlugin` — Purchase Request, Create. Sets requester from the calling user, manager from `systemuser.parentsystemuserid`, finance approver and thresholds from policy, initializes status to Draft, total to 0, and clears submitted-on / requires-finance.
 - [ ] `GuardRequestPlugin` — Purchase Request, Update and Delete. Draft requests can only be edited by the requester; protected fields (approvers, submitted-on, requires-finance, total, status) are system managed. Status changes outside the approval flow are limited to Submit by the requester; internal transitions from approval processing are checked against the allowed state graph. Only the requester can delete a Draft request.
 - [ ] `SubmitPurchaseRequestPlugin` — Purchase Request, Update. Converts a Draft submit into the next status: requires at least one item, computes the total, validates manager/finance approvers (not self, not disabled, manager ≠ finance), stamps submitted-on, and sets Pending Manager or Approved directly when the total is below the manager threshold.
 - [ ] `AfterSubmitPlugin` — Purchase Request, Update (PostOperation). Creates the manager approval row when the request moves to Pending Manager, and writes a `Submitted` audit entry with the final status and total.
@@ -47,6 +47,7 @@ Current registrations (all synchronous):
 | `RecalculateRequestTotalPlugin` | Create | `sch39_purchaseitem` | PostOperation | 40 | – | PostImage: `sch39_purchaserequest` |
 | `RecalculateRequestTotalPlugin` | Update | `sch39_purchaseitem` | PostOperation | 40 | `sch39_quantity`, `sch39_unitprice`, `sch39_purchaserequest`, `sch39_linetotal` | PreImage + PostImage: `sch39_purchaserequest` |
 | `RecalculateRequestTotalPlugin` | Delete | `sch39_purchaseitem` | PostOperation | 40 | – | PreImage: `sch39_purchaserequest` |
+| `AssignApproversPlugin` | Create | `sch39_purchaserequest` | PreOperation | 10 | – | – |
 
 Notes:
 

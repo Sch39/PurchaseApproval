@@ -17,4 +17,15 @@ internal static class  Schema
     internal const int DecisionPending = 100_000_000,
         DecisionApproved = 100_000_001, DecisionRejected = 100_000_002;
     internal const string InternalStatusMarker = "sch39_internal_status_transition";
+
+    internal const string TransactionCurrencyId = "transactioncurrencyid";
+    internal const string IsoCurrencyCode = "isocurrencycode";
+    internal const string ParentSystemUserId = "parentsystemuserid";
+    internal const string IsDisabled = "isdisabled";
+
+    internal const string SystemUser = "systemuser";
+    internal const string TransactionCurrency = "transactioncurrency";
+
+    internal const string PreImage = "PreImage";
+    internal const string PostImage = "PostImage";
 }
