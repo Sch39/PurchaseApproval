@@ -1,7 +1,5 @@
 ﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
-using PurchaseApproval.Plugins.Common;
-using System;
 namespace PurchaseApproval.Plugins.Common;
 
 internal sealed class Policy
@@ -17,7 +15,7 @@ internal static class Data
     {
         var q = new QueryExpression(Schema.Config)
         {
-            ColumnSet = new ColumnSet("sch39_manager_threshold", "sch39_finance_threshold", "sch39_finance_approver"),
+            ColumnSet = new ColumnSet("sch39_managerthreshold", "sch39_financrthreshold", "sch39_financeapprover"),
             TopCount = 1
         };
         q.Criteria.AddCondition("sch39_key", ConditionOperator.Equal, "DEFAULT");
@@ -25,12 +23,12 @@ internal static class Data
         var rows = svc.RetrieveMultiple(q).Entities;
         Check(rows.Count == 1, "Policy configuration not found or multiple configurations exist.");
         var e = rows[0];
-        Check(e.Contains("sch39_manager_threshold") && e.Contains("sch39_finance_threshold") && e.Contains("sch39_finance_approver"), "Policy threshold values are missing.");
+        Check(e.Contains("sch39_managerthreshold") && e.Contains("sch39_financrthreshold") && e.Contains("sch39_financeapprover"), "Policy threshold values are missing.");
         var p = new Policy
         {
-            ManagerThreshold = e.GetAttributeValue<decimal>("sch39_manager_threshold"),
-            FinanceThreshold = e.GetAttributeValue<decimal>("sch39_finance_threshold"),
-            FinanceApprover = e.GetAttributeValue<EntityReference>("sch39_finance_approver")
+            ManagerThreshold = e.GetAttributeValue<decimal>("sch39_managerthreshold"),
+            FinanceThreshold = e.GetAttributeValue<decimal>("sch39_financrthreshold"),
+            FinanceApprover = e.GetAttributeValue<EntityReference>("sch39_financeapprover")
         };
         Check(p.ManagerThreshold > 0 && p.FinanceThreshold > p.ManagerThreshold, "Invalid policy thresholdSchema.");
         return p;
